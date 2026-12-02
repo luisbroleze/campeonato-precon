@@ -828,6 +828,33 @@ nav button.active{
 .home-comment-compose .panel-body{max-height:none}
 @media(max-width:980px){.home-main-grid{grid-template-columns:minmax(0,1fr)}.home-comments-column .comments-feed{height:auto;min-height:260px;max-height:390px}}
 @media(max-width:640px){.home-season-toolbar{justify-content:space-between}.home-season-toolbar select{width:68%}.home-main-grid{gap:12px}.home-ranking-panel .table-wrap table{min-width:650px}.home-comments-column .comments-feed{min-height:240px;max-height:320px}}
+
+
+/* Histórico detalhado e parcerias no perfil do participante */
+.profile-wide-card{margin:0 20px 16px}
+.profile-section-note{margin:-7px 0 12px;color:#aeb8c5;font-size:11px}
+.profile-match-list,.profile-partner-list{display:grid;gap:8px}
+.profile-match-row{display:grid;grid-template-columns:112px minmax(0,1fr) minmax(145px,auto);gap:12px;align-items:center;padding:11px 12px;border:1px solid rgba(255,255,255,.09);border-radius:9px;background:rgba(255,255,255,.025)}
+.profile-match-date,.profile-match-main,.profile-match-result{display:grid;gap:4px;min-width:0}
+.profile-match-date b,.profile-match-result b{color:#f3d49d;font-size:12px}
+.profile-match-date span,.profile-match-main span,.profile-match-result span{color:#aeb8c5;font-size:11px;overflow-wrap:anywhere}
+.profile-match-main strong{font-size:12px;color:#f0f2f5}
+.profile-match-result{text-align:right}
+.profile-partner-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid rgba(255,255,255,.09);border-radius:9px;background:rgba(255,255,255,.025)}
+.profile-partner-person{display:flex;align-items:center;gap:10px;min-width:0}
+.profile-partner-person img,.profile-partner-person .duo-initial{width:42px;height:48px;object-fit:cover;border-radius:7px;border:1px solid rgba(244,179,75,.35);background:#172333;flex:0 0 auto}
+.profile-partner-person .duo-initial{display:grid;place-items:center;font:700 18px Cinzel;color:#f4bd62}
+.profile-partner-person div,.profile-partner-stats{display:grid;gap:4px;min-width:0}
+.profile-partner-person b{font-size:12px;color:#f0f2f5}
+.profile-partner-person span,.profile-partner-stats span{font-size:11px;color:#aeb8c5}
+.profile-partner-stats{text-align:right}
+.profile-partner-stats b{font-size:12px;color:#f3d49d}
+@media(max-width:680px){
+ .profile-wide-card{margin:0 12px 14px}
+ .profile-match-row{grid-template-columns:1fr;gap:7px}
+ .profile-match-result{text-align:left}
+ .profile-partner-row{align-items:flex-start}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -1089,6 +1116,8 @@ function renderParticipantProfile(){
  const partnerCounts={};
  rows.filter(m=>m.groupId).forEach(m=>{const group=db.matches.filter(x=>x.groupId===m.groupId);group.filter(x=>x.playerId!==p.id).forEach(x=>{const partner=db.players.find(y=>y.id===x.playerId);if(partner){const item=partnerCounts[partner.id]||(partnerCounts[partner.id]={player:partner,games:0,wins:0,draws:0,losses:0});item.games++;item.wins+=Number(m.wins||0);item.draws+=Number(m.draws||0);item.losses+=Number(m.losses||0)}})});
  const partners=Object.values(partnerCounts).sort((a,b)=>b.games-a.games||b.wins-a.wins),favorite=partners[0];
+ const allPartners=partners;
+ const matchHistory=[...rows].sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id)));
  const participantDays=new Set(rows.map(m=>m.date).filter(Boolean));
  const deckCounts={};rows.forEach(m=>{if(!m.deckId||!m.date)return;const d=db.decks.find(x=>x.id===m.deckId);if(d){const item=deckCounts[d.id]||(deckCounts[d.id]={deck:d,days:new Set()});item.days.add(m.date)}});
  const decks=Object.values(deckCounts).map(x=>({...x,uses:x.days.size,rate:participantDays.size?x.days.size/participantDays.size*100:0})).sort((a,b)=>b.uses-a.uses||(a.deck.name||'').localeCompare(b.deck.name||'','pt-BR',{sensitivity:'base'})),maxDeck=participantDays.size||1;
@@ -1113,7 +1142,9 @@ function renderParticipantProfile(){
  <div class="profile-card trend-card"><h3><span>⌁</span> Spark Evolution</h3><div class="spark-subtitle">Aproveitamento por data · últimos ${recent.length} registros</div>${trend.length?(()=>{const W=640,H=230,L=48,R=18,T=16,B=42,plotW=W-L-R,plotH=H-T-B;const pts=trend.map((v,i)=>({x:L+(trend.length===1?plotW/2:i*plotW/(trend.length-1)),y:T+(100-v)*plotH/100,v,date:recent[i].date}));const path=pts.map((q,i)=>(i?'L':'M')+q.x.toFixed(1)+','+q.y.toFixed(1)).join(' ');const grid=[0,25,50,75,100].map(v=>{const y=T+(100-v)*plotH/100;return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="rgba(197,211,228,.14)" stroke-dasharray="4 5"/><text x="${L-10}" y="${y+4}" text-anchor="end" fill="#aeb9c8" font-size="11">${v}%</text>`}).join('');const dots=pts.map((q,i)=>`<circle cx="${q.x}" cy="${q.y}" r="5" fill="#ffd17a" stroke="#151d2a" stroke-width="3"><title>${fmt(q.v)}% · ${q.date}</title></circle><text x="${q.x}" y="${H-14}" text-anchor="middle" fill="#aeb9c8" font-size="10">${q.date? q.date.slice(5).replace('-','/') : i+1}</text>`).join('');return `<div class="spark-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de aproveitamento por data, de zero a cem por cento">${grid}<path d="${path}" fill="none" stroke="#e7aa4d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>${dots}</svg></div>`})():'<div class="profile-no-data">Ainda não há resultados neste período.</div>'}</div>
  <div class="profile-card profile-favorite"><h3><span>♛</span> Dupla mais frequente</h3>${favorite?`<div class="duo-feature"><div class="duo-portraits"><div class="duo-portrait main-portrait">${partnerPhoto(p)}</div><div class="duo-portrait">${partnerPhoto(favorite.player)}</div><span class="duo-cross">✦</span></div><div class="duo-info"><div class="duo-kicker">PARCERIA EM DESTAQUE</div><div class="favorite-name">${esc(favorite.player.nick||favorite.player.name)}</div><div class="favorite-stats">${favorite.games} partidas juntos · ${favorite.wins} vitórias · ${favorite.draws} empates · ${favorite.losses} derrotas<br>Aproveitamento da dupla: <b>${fmt((favorite.wins+favorite.draws*.5)/(favorite.wins+favorite.draws+favorite.losses||1)*100)}%</b></div></div></div>`:'<div class="profile-no-data">Nenhuma partida em dupla registrada neste período.</div>'}</div>
  <div class="profile-card decks-feature"><h3><span>▤</span> Os 3 decks mais utilizados</h3>${decks.length?`<div class="deck-art-grid">${decks.slice(0,3).map((x,i)=>`<div class="deck-art-card"><div class="deck-art-image">${x.deck.photo?`<img src="${x.deck.photo}" alt="${esc(x.deck.name)}">`:'<div class="deck-art-fallback">✧</div>'}</div><div class="deck-art-name">${esc(x.deck.name)}</div><div class="deck-art-meta">${x.uses} ${x.uses===1?'dia de uso':'dias de uso'} <b>${x.rate.toFixed(1).replace('.',',')}%</b></div><div class="deck-art-bar"><i style="width:${x.rate}%"></i></div></div>`).join('')}</div>`:'<div class="profile-no-data">Nenhum deck registrado neste período.</div>'}</div>
- </div>`;
+ </div>
+ <div class="profile-card profile-wide-card"><h3><span>⚔</span> Todas as partidas registradas</h3><p class="profile-section-note">${matchHistory.length} registro(s) ${season?'na temporada '+esc(season.name):'no histórico completo'}</p>${matchHistory.length?`<div class="profile-match-list">${matchHistory.map(m=>{const deck=db.decks.find(d=>d.id===m.deckId);const group=m.groupId?db.matches.filter(x=>x.groupId===m.groupId&&x.playerId!==p.id):[];const partnerNames=group.map(x=>{const person=db.players.find(y=>y.id===x.playerId);return person?esc(person.nick||person.name):'Participante removido'});const total=Number(m.wins||0)+Number(m.draws||0)+Number(m.losses||0);const points=Number(m.wins||0)*2+Number(m.draws||0)+(m.present?1:0)+Number(m.legacyAdjustment||0);return `<article class="profile-match-row"><div class="profile-match-date"><b>${m.date?m.date.split('-').reverse().join('/'):'Data não informada'}</b><span>${m.groupId?'Duplas':'Individual'}</span></div><div class="profile-match-main"><strong>${esc(m.label|| (m.groupId?'Partida em dupla':'Partida individual'))}</strong><span>${deck?'Deck: '+esc(deck.name):'Deck não informado'}${partnerNames.length?' · Dupla com '+partnerNames.join(', '):''}</span></div><div class="profile-match-result"><b>${Number(m.wins||0)}V · ${Number(m.draws||0)}E · ${Number(m.losses||0)}D</b><span>${total} resultado(s) · ${points} ponto(s)</span></div></article>`}).join('')}</div>`:'<div class="profile-no-data">Nenhuma partida registrada para este participante neste período.</div>'}</div>
+ <div class="profile-card profile-wide-card"><h3><span>♟</span> Pessoas com quem formou dupla</h3><p class="profile-section-note">Participantes que compartilharam partidas em dupla com ${esc(p.nick||p.name)} ${season?'nesta temporada':'no histórico completo'}.</p>${allPartners.length?`<div class="profile-partner-list">${allPartners.map(item=>{const total=item.wins+item.draws+item.losses,partnerRate=total?(item.wins+item.draws*.5)/total*100:0;return `<div class="profile-partner-row"><div class="profile-partner-person">${partnerPhoto(item.player)}<div><b>${esc(item.player.nick||item.player.name)}</b><span>${item.games} partida(s) juntos</span></div></div><div class="profile-partner-stats"><b>${item.wins}V · ${item.draws}E · ${item.losses}D</b><span>Aproveitamento: ${fmt(partnerRate)}%</span></div></div>`}).join('')}</div>`:'<div class="profile-no-data">Nenhuma parceria registrada neste período.</div>'}</div>`;
 }
 const MTGJSON_BASE='https://mtgjson.com/api/v5/';
 let mtgjsonDeckIndexPromise=null;
